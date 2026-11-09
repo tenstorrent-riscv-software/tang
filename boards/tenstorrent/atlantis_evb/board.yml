@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 Tenstorrent USA, Inc.
+
+board:
+  name: atlantis_evb
+  full_name: Tenstorrent Atlantis EVB
+  vendor: tenstorrent
+  socs:
+    - name: tt_atlantis
