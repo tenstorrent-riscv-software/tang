@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 Tenstorrent USA, Inc.
+
+config BOARD_ATLANTIS_EVB
+	select SOC_TT_ATLANTIS_RCPU if BOARD_ATLANTIS_EVB_TT_ATLANTIS_RCPU
