@@ -1,0 +1,12 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ * SPDX-FileCopyrightText: 2026 Tenstorrent USA, Inc.
+ */
+
+/*
+ * @VCS_TAG@ and @BUILD_TIME@ are filled in by cmake/build_info.cmake on
+ * every build.
+ */
+
+const char g_build_banner[] =
+    "Tang @VCS_TAG@ (built @BUILD_TIME@, " __VERSION__ ")\n";
