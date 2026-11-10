@@ -1,0 +1,15 @@
+manifest:
+  remotes:
+    - name: zephyr
+      url-base: https://github.com/zephyrproject-rtos
+
+  projects:
+    - name: zephyr
+      remote: zephyr
+      revision: v4.5.0
+      import:
+        name-allowlist:
+          - picolibc
+
+  self:
+    path: tang
