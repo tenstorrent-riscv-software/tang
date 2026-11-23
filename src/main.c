@@ -17,6 +17,7 @@ int main(void)
 
 	cpl_init_pstate();
 	cpl_init_pll();
+	cpl_init_fuse();
 
 	return 0;
 }

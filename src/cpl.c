@@ -24,6 +24,13 @@
 #define CPL_INIT_TABLE_OFFSET        0x8000
 #define CPL_FUSE_CONFIG_TABLE_OFFSET 0x9000
 
+/*
+ * Default CPL cluster fuse value. Enable core 0 only, as VID 0, with 24 of the
+ * shared cache ways. This will be updated once there is a platform type.
+ */
+#define CPL_CLUSTER_FUSE_DEFAULT 0x1003f
+#define CPL_RESET_VECTOR_DEFAULT 0x10000 /* Default reset vector of the Ascalon cores */
+
 #define MAX_FREQUENCY_MHZ 1380 /* Maximum pstate frequency */
 
 BUILD_ASSERT(CPL_INIT_TABLE_OFFSET + sizeof(struct fw_table_init) <= CPL_FUSE_CONFIG_TABLE_OFFSET);
@@ -152,4 +159,15 @@ void cpl_init_pll(void)
 
 	printf("CPL: PLL parameters for %u pstates\n",
 	       (unsigned int)ARRAY_SIZE(atlantis_pll_params));
+}
+
+void cpl_init_fuse(void)
+{
+	struct fw_table_fuse_config *fuse = (struct fw_table_fuse_config *)get_fuse_config();
+
+	fuse->cluster_fuse.val = CPL_CLUSTER_FUSE_DEFAULT;
+	fuse->core_reset_addr = CPL_RESET_VECTOR_DEFAULT;
+
+	printf("CPL: cluster fuse 0x%016" PRIx64 "\n", (uint64_t)fuse->cluster_fuse.val);
+	printf("CPL: Ascalon reset vector 0x%" PRIx64 "\n", fuse->core_reset_addr);
 }

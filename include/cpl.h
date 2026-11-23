@@ -17,4 +17,9 @@ void cpl_init_pstate(void);
  */
 void cpl_init_pll(void);
 
+/*
+ * Write the fw_table_fuse_config table to the CPL firmware.
+ */
+void cpl_init_fuse(void);
+
 #endif /* __CPL_H__ */
