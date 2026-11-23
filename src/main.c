@@ -16,5 +16,7 @@ int main(void)
 	printf("Tang runtime: %s\n", CONFIG_BOARD_TARGET);
 
 	cpl_init_pstate();
+	cpl_init_pll();
+
 	return 0;
 }
