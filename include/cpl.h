@@ -11,4 +11,10 @@
  */
 void cpl_init_pstate(void);
 
+/*
+ * Write the PLL parameters for each Atlantis P-state to the CPL firmware's
+ * init table.
+ */
+void cpl_init_pll(void);
+
 #endif /* __CPL_H__ */

@@ -3,7 +3,9 @@
  * SPDX-FileCopyrightText: 2026 Tenstorrent USA, Inc.
  */
 
+#include <inttypes.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <zephyr/devicetree.h>
@@ -84,6 +86,51 @@ static const struct pstate atlantis_pstate_table[] = {
 
 BUILD_ASSERT(ARRAY_SIZE(atlantis_pstate_table) <= MAX_PSTATES);
 
+/*
+ * The pll_parameters_0 value is directly written to the pll_parameters register
+ * The encoding of the pll_parameters0 register is:
+ * ref_div [7:2], post_div1 [10:8], post_div2 [13:11], fb_div [25:14]
+ */
+#define PLL_PARAMETERS_0(ref_div, post_div1, post_div2, fb_div)                                    \
+	(((ref_div) << 2) | ((post_div1) << 8) | ((post_div2) << 11) | ((fb_div) << 14))
+
+/* PLL settings for each entry of atlantis_pstate_table, from a 100 MHz input. */
+static const struct pstate_pll_parameters atlantis_pll_params[] = {
+	[PSTATE_TJSHUTDOWN] =
+		{
+			/* 500 MHz = 100 MHz * 20 / (1 * 2 * 2) */
+			.valid.pll_parameters_0_valid = 1,
+			.value.pll_parameters_0 = PLL_PARAMETERS_0(1, 2, 2, 20),
+		},
+	[PSTATE_P0] =
+		{
+			/* 800 MHz = 100 MHz * 16 / (1 * 2 * 1) */
+			.valid.pll_parameters_0_valid = 1,
+			.value.pll_parameters_0 = PLL_PARAMETERS_0(1, 2, 1, 16),
+		},
+	[PSTATE_P1] =
+		{
+			/* 1000 MHz = 100 MHz * 20 / (1 * 2 * 1) */
+			.valid.pll_parameters_0_valid = 1,
+			.value.pll_parameters_0 = PLL_PARAMETERS_0(1, 2, 1, 20),
+		},
+	[PSTATE_P2] =
+		{
+			/* 1200 MHz = 100 MHz * 24 / (1 * 2 * 1) */
+			.valid.pll_parameters_0_valid = 1,
+			.value.pll_parameters_0 = PLL_PARAMETERS_0(1, 2, 1, 24),
+		},
+	[PSTATE_P3] =
+		{
+			/* 1380 MHz = 100 MHz * 69 / (5 * 1 * 1) */
+			.valid.pll_parameters_0_valid = 1,
+			.value.pll_parameters_0 = PLL_PARAMETERS_0(5, 1, 1, 69),
+		},
+};
+
+BUILD_ASSERT(ARRAY_SIZE(atlantis_pll_params) == ARRAY_SIZE(atlantis_pstate_table));
+
+/* The tables are const to the CPL firmware; the RCPU is what fills them. */
 void cpl_init_pstate(void)
 {
 	/* The tables are const to the CPL firmware; the RCPU is what fills them. */
@@ -95,4 +142,14 @@ void cpl_init_pstate(void)
 
 	printf("CPL: %u pstates, %u to %u MHz\n", (unsigned int)ARRAY_SIZE(atlantis_pstate_table),
 	       (unsigned int)atlantis_pstate_table[0].frequency_mhz, MAX_FREQUENCY_MHZ);
+}
+
+void cpl_init_pll(void)
+{
+	struct fw_table_init *init = (struct fw_table_init *)get_init();
+
+	memcpy(init->pll_params, atlantis_pll_params, sizeof(atlantis_pll_params));
+
+	printf("CPL: PLL parameters for %u pstates\n",
+	       (unsigned int)ARRAY_SIZE(atlantis_pll_params));
 }
