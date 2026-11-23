@@ -56,6 +56,14 @@ BUILD_ASSERT(CPL_FUSE_CONFIG_TABLE_OFFSET + sizeof(struct fw_table_fuse_config) 
 
 #define CPL_MAX_CORES 8
 
+/* Shared cache registers: one 4 KiB slice for each core. */
+#define ASC_SC_BASE             (ATLANTIS_CPL_MMR_BASE + 0xa0000)
+#define ASC_SC_SLICE_BASE(core) (ASC_SC_BASE + (core) * 0x1000)
+
+#define ASC_SC_CSR_1FA(core)               (ASC_SC_SLICE_BASE(core) + 0xfd0) /* 64 bits */
+#define ASC_SC_CSR_1FA_HI(core)            (ASC_SC_CSR_1FA(core) + 4)
+#define ASC_SC_CSR_1FA_HI_IO_COHERENCY_DIS BIT(0)
+
 /* Core enable bits of the cluster fuse configuration: one every 4 bits. */
 #define CPL_CLUSTER_FUSE_CORE_ENABLE(core) BIT64(16 + 4 * (core))
 
@@ -201,6 +209,33 @@ static bool cpl_core_enabled(int core)
 }
 
 /*
+ * Enable IO coherency in the shared cache slice of each Ascalon core enabled
+ * in the default fuse configuration. To be done once the CPL has finished its
+ * boot config.
+ */
+static void cpl_enable_io_coherency(void)
+{
+	for (int core = 0; core < CPL_MAX_CORES; core++) {
+		uint32_t lo, hi;
+
+		if (!cpl_core_enabled(core)) {
+			continue;
+		}
+
+		/*
+		 * The register is 64 bits wide and is written whole: the low word
+		 * is written back as read.
+		 */
+		lo = sys_read32(ASC_SC_CSR_1FA(core));
+		hi = sys_read32(ASC_SC_CSR_1FA_HI(core));
+		sys_write32(lo, ASC_SC_CSR_1FA(core));
+		sys_write32(hi & ~ASC_SC_CSR_1FA_HI_IO_COHERENCY_DIS, ASC_SC_CSR_1FA_HI(core));
+	}
+
+	printf("CPL: IO coherency enabled\n");
+}
+
+/*
  * Flush the RCPU's data cache, which the mask ROM enables if OTP asks for it.
  * On this core fence.i writes all dirty data cache lines back.
  */
@@ -240,6 +275,8 @@ int cpl_start(void)
 		return -ETIMEDOUT;
 	}
 	printf("CPL: config done\n");
+
+	cpl_enable_io_coherency();
 
 	/* Tell the CPL to let Ascalon cores go */
 	sys_write32(sys_read32(CPL_RSTCTRL_NO_FETCH) | CPL_RSTCTRL_NO_FETCH_CORE_GO,
