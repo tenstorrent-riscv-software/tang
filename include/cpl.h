@@ -22,4 +22,11 @@ void cpl_init_pll(void);
  */
 void cpl_init_fuse(void);
 
+/*
+ * Start the CPL which in-turn starts the Ascalon cores
+ *
+ * Returns 0, or -ETIMEDOUT if the CPL firmware did not report config done.
+ */
+int cpl_start(void);
+
 #endif /* __CPL_H__ */
