@@ -6,6 +6,8 @@
 #include <stdio.h>
 #include <zephyr/kernel.h>
 
+#include "cpl.h"
+
 extern const char g_build_banner[];
 
 int main(void)
@@ -13,5 +15,6 @@ int main(void)
 	printf("%s", g_build_banner);
 	printf("Tang runtime: %s\n", CONFIG_BOARD_TARGET);
 
+	cpl_init_pstate();
 	return 0;
 }
