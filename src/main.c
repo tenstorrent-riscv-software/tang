@@ -19,5 +19,9 @@ int main(void)
 	cpl_init_pll();
 	cpl_init_fuse();
 
+	if (cpl_start()) {
+		printf("CPL did not complete its boot config\n");
+	}
+
 	return 0;
 }

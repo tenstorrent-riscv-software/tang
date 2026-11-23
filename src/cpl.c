@@ -3,12 +3,16 @@
  * SPDX-FileCopyrightText: 2026 Tenstorrent USA, Inc.
  */
 
+#include <errno.h>
 #include <inttypes.h>
+#include <soc.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <zephyr/devicetree.h>
+#include <zephyr/kernel.h>
+#include <zephyr/sys/sys_io.h>
 #include <zephyr/sys/util.h>
 #include <zephyr/toolchain.h>
 
@@ -36,6 +40,24 @@
 BUILD_ASSERT(CPL_INIT_TABLE_OFFSET + sizeof(struct fw_table_init) <= CPL_FUSE_CONFIG_TABLE_OFFSET);
 BUILD_ASSERT(CPL_FUSE_CONFIG_TABLE_OFFSET + sizeof(struct fw_table_fuse_config) <=
 	     DT_REG_SIZE(CPL_SRAM_NODE));
+
+#define CPL_EXT_REG_BASE              (ATLANTIS_CPL_MMR_BASE + 0x10000)
+#define CPL_EXT_RST_CTRL              (CPL_EXT_REG_BASE + 0x20) /* 64 bits */
+#define CPL_EXT_RST_CTRL_HI           (CPL_EXT_RST_CTRL + 4)
+#define CPL_EXT_RST_CTRL_CORE_N(core) BIT(core)
+#define CPL_EXT_RST_CTRL_UNCORE_N     BIT(8)
+
+#define CPL_RSTCTRL_BASE                 (ATLANTIS_CPL_MMR_BASE + 0x2000)
+#define CPL_RSTCTRL_NO_FETCH             (CPL_RSTCTRL_BASE + 0xc)
+#define CPL_RSTCTRL_NO_FETCH_CONFIG_DONE BIT(31) /* CPL has completed boot config */
+#define CPL_RSTCTRL_NO_FETCH_CORE_GO     BIT(27) /* tell the CPL to start the cores */
+
+#define CPL_CONFIG_DONE_TIMEOUT_US (5 * USEC_PER_SEC)
+
+#define CPL_MAX_CORES 8
+
+/* Core enable bits of the cluster fuse configuration: one every 4 bits. */
+#define CPL_CLUSTER_FUSE_CORE_ENABLE(core) BIT64(16 + 4 * (core))
 
 /*
  * The CPL firmware's accessors for its tables, declared in fw_tables.h. Here
@@ -170,4 +192,58 @@ void cpl_init_fuse(void)
 
 	printf("CPL: cluster fuse 0x%016" PRIx64 "\n", (uint64_t)fuse->cluster_fuse.val);
 	printf("CPL: Ascalon reset vector 0x%" PRIx64 "\n", fuse->core_reset_addr);
+}
+
+/* Whether a core is enabled in the cluster fuse value given to the CPL. */
+static bool cpl_core_enabled(int core)
+{
+	return (CPL_CLUSTER_FUSE_DEFAULT & CPL_CLUSTER_FUSE_CORE_ENABLE(core)) != 0;
+}
+
+/*
+ * Flush the RCPU's data cache, which the mask ROM enables if OTP asks for it.
+ * On this core fence.i writes all dirty data cache lines back.
+ */
+static void rcpu_dcache_flush(void)
+{
+	__asm__ volatile("fence.i");
+}
+
+int cpl_start(void)
+{
+	uint32_t rst_ctrl, rst_ctrl_hi;
+
+	/* Ensure CPL tables are written back to CPL SRAM before starting the CPL */
+	rcpu_dcache_flush();
+
+	/*
+	 * Release the reset for the CPL (uncore) and all Ascalon harts enabled by
+	 * the efuse mask. The register is 64 bits wide but the core reset bits are
+	 * all in the lower word.
+	 */
+	rst_ctrl = sys_read32(CPL_EXT_RST_CTRL);
+	rst_ctrl_hi = sys_read32(CPL_EXT_RST_CTRL_HI);
+	for (int core = 0; core < CPL_MAX_CORES; core++) {
+		if (cpl_core_enabled(core)) {
+			rst_ctrl |= CPL_EXT_RST_CTRL_CORE_N(core);
+		}
+	}
+	rst_ctrl |= CPL_EXT_RST_CTRL_UNCORE_N;
+	sys_write32(rst_ctrl, CPL_EXT_RST_CTRL);
+	sys_write32(rst_ctrl_hi, CPL_EXT_RST_CTRL_HI);
+	printf("CPL: resets released, ext_rst_ctrl 0x%08" PRIx32 "\n", rst_ctrl);
+
+	/* The CPL firmware now runs: wait for it to finish its boot config. */
+	if (!WAIT_FOR(sys_read32(CPL_RSTCTRL_NO_FETCH) & CPL_RSTCTRL_NO_FETCH_CONFIG_DONE,
+		      CPL_CONFIG_DONE_TIMEOUT_US, k_msleep(1))) {
+		printf("CPL: timed out waiting for config done\n");
+		return -ETIMEDOUT;
+	}
+	printf("CPL: config done\n");
+
+	/* Tell the CPL to let Ascalon cores go */
+	sys_write32(sys_read32(CPL_RSTCTRL_NO_FETCH) | CPL_RSTCTRL_NO_FETCH_CORE_GO,
+		    CPL_RSTCTRL_NO_FETCH);
+	printf("CPL: Ascalon cores released\n");
+	return 0;
 }
