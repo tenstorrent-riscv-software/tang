@@ -23,6 +23,11 @@ void cpl_init_pll(void);
 void cpl_init_fuse(void);
 
 /*
+ * Disable all NMI on the Ascalon cores.
+ */
+void cpl_disable_nmi(void);
+
+/*
  * Start the CPL which in-turn starts the Ascalon cores
  *
  * Returns 0, or -ETIMEDOUT if the CPL firmware did not report config done.
