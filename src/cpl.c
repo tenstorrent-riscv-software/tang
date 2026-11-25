@@ -64,6 +64,10 @@ BUILD_ASSERT(CPL_FUSE_CONFIG_TABLE_OFFSET + sizeof(struct fw_table_fuse_config) 
 #define ASC_SC_CSR_1FA_HI(core)            (ASC_SC_CSR_1FA(core) + 4)
 #define ASC_SC_CSR_1FA_HI_IO_COHERENCY_DIS BIT(0)
 
+/* Ascalon control block: four registers of NMI source enables for each core. */
+#define ASC_CTRL_CORE_NMI_EN(core, n) (ATLANTIS_ASC_CTRL_BASE + 0x100 + (core) * 0x10 + (n) * 0x4)
+#define ASC_CTRL_NUM_CORE_NMI_EN      4
+
 /* Core enable bits of the cluster fuse configuration: one every 4 bits. */
 #define CPL_CLUSTER_FUSE_CORE_ENABLE(core) BIT64(16 + 4 * (core))
 
@@ -233,6 +237,20 @@ static void cpl_enable_io_coherency(void)
 	}
 
 	printf("CPL: IO coherency enabled\n");
+}
+
+void cpl_disable_nmi(void)
+{
+	for (int core = 0; core < CPL_MAX_CORES; core++) {
+		if (!cpl_core_enabled(core)) {
+			continue;
+		}
+		for (int n = 0; n < ASC_CTRL_NUM_CORE_NMI_EN; n++) {
+			sys_write32(0, ASC_CTRL_CORE_NMI_EN(core, n));
+		}
+	}
+
+	printf("CPL: Ascalon NMIs disabled\n");
 }
 
 /*
