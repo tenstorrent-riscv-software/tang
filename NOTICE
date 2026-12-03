@@ -15,5 +15,15 @@ limitations under the License.
 
 ================================================================================
 
-Third-Party Dependencies:
+Third-Party Dependencies
 
+This software depends on and/or includes components from the following open
+source projects. Please refer to their respective licenses:
+
+1. Zephyr RTOS - https://github.com/zephyrproject-rtos/zephyr
+   License: Apache License 2.0
+   Copyright The Zephyr Project Contributors
+
+Additional third-party dependencies may be included through Zephyr's module
+system. Please refer to the Zephyr documentation and the west manifest
+for a complete list of dependencies and their respective licenses.
