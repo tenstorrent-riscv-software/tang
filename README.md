@@ -59,6 +59,21 @@ The image is written to `build/zephyr/zephyr.bin`.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for information on how to contribute to this project.
 
+C code must be formatted with clang-format, which CI checks. To check
+changes as they're committed, install [prek](https://prek.j178.dev/) and
+enable the hooks:
+
+```sh
+prek install
+```
+
+Or run clang-format by hand, using the version given in
+`.pre-commit-config.yaml`:
+
+```sh
+git ls-files -z -- '*.c' '*.h' | xargs -0 clang-format -i
+```
+
 ## License
 
 This project is licensed under the terms described in:
