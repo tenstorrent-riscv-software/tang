@@ -15,5 +15,21 @@ limitations under the License.
 
 ================================================================================
 
-Third-Party Dependencies:
+This product includes software from the Zephyr Project (https://zephyrproject.org/)
+Copyright (c) 2015-2024 Intel Corporation and other contributors
+Licensed under the Apache License, Version 2.0
 
+================================================================================
+
+Third-Party Dependencies
+
+This software depends on and/or includes components from the following open
+source projects. Please refer to their respective licenses:
+
+1. Zephyr RTOS - https://github.com/zephyrproject-rtos/zephyr
+   License: Apache License 2.0
+   Copyright: (c) 2015-2024 Intel Corporation and contributors
+
+Additional third-party dependencies may be included through Zephyr's module
+system. Please refer to the Zephyr documentation and the west manifest
+for a complete list of dependencies and their respective licenses.

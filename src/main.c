@@ -1,0 +1,17 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ * SPDX-FileCopyrightText: 2026 Tenstorrent USA, Inc.
+ */
+
+#include <stdio.h>
+#include <zephyr/kernel.h>
+
+extern const char g_build_banner[];
+
+int main(void)
+{
+    printf("%s", g_build_banner);
+    printf("Tang runtime: %s\n", CONFIG_BOARD_TARGET);
+
+    return 0;
+}

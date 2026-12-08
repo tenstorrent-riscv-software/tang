@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 Tenstorrent USA, Inc.
+
+identifier: atlantis_evb/tt_atlantis/rcpu
+name: Tenstorrent Atlantis EVB (RCPU)
+type: mcu
+arch: riscv
+vendor: tenstorrent
+toolchain:
+  - zephyr
+  - cross-compile
+ram: 512
+supported:
+  - uart
