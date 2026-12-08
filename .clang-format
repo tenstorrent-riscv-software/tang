@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 Tenstorrent USA, Inc.
+#
+# The subset of Zephyr's .clang-format (v4.5.0) that affects our C code, so
+# that code can be upstreamed to Zephyr without being reformatted. Settings
+# that are LLVM defaults, C++ only, or have no effect without include
+# sorting are omitted, as are Zephyr's ForEachMacros, IfMacros and
+# AttributeMacros lists. If code here starts using those macros, eg.
+# SYS_SLIST_FOR_EACH_NODE(), add them as needed.
+---
+BasedOnStyle: LLVM
+AlignConsecutiveMacros: AcrossComments
+AllowShortEnumsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: None
+BitFieldColonSpacing: After
+BreakBeforeBraces: Linux
+ColumnLimit: 100
+ContinuationIndentWidth: 8
+IndentGotoLabels: false
+IndentWidth: 8
+InsertBraces: true
+SortIncludes: Never
+UseTab: ForContinuationAndIndentation
+WhitespaceSensitiveMacros:
+  - COND_CODE_0
+  - COND_CODE_1
+  - IF_DISABLED
+  - IF_ENABLED
+  - LISTIFY
+  - STRINGIFY
+  - Z_STRINGIFY
+  - DT_FOREACH_PROP_ELEM_SEP
