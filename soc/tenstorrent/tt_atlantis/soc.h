@@ -104,6 +104,15 @@
 
 /* What the bootloader passed in a1, saved by the reset vector */
 extern uintptr_t atlantis_rcpu_boot_arg;
+
+struct boot_info;
+
+/*
+ * Copy the boot info the bootloader handed over (hilt_boot_info.h). Returns
+ * 0, or a negative errno when there is none or Tang cannot use it. *info is
+ * then all zero, so no option and no optional member is set.
+ */
+int boot_info_read(struct boot_info *info);
 #endif /* !_ASMLANGUAGE */
 
 #endif /* SOC_TT_ATLANTIS_SOC_H_ */
