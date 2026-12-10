@@ -4,3 +4,6 @@
 # Copied verbatim from the CPL firmware; keep them identical to the originals.
 include/fw_tables.h
 include/tenstorrent/cpl_csr/cr_csr.h
+# Copied from HILT which has different formatting
+include/boot_info.h
+include/boot_options.h
