@@ -99,4 +99,11 @@
 #define ATLANTIS_RCPU_IRQ_GPIO            ATLANTIS_RCPU_EXT_IRQ(47)
 #define ATLANTIS_RCPU_IRQ_SDHCI(n)        ATLANTIS_RCPU_EXT_IRQ(48 + (n)) /* n = 0..1 */
 
+#ifndef _ASMLANGUAGE
+#include <stdint.h>
+
+/* What the bootloader passed in a1, saved by the reset vector */
+extern uintptr_t atlantis_rcpu_boot_arg;
+#endif /* !_ASMLANGUAGE */
+
 #endif /* SOC_TT_ATLANTIS_SOC_H_ */
