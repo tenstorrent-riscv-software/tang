@@ -26,9 +26,9 @@
 
 /*
  * Default CPL cluster fuse value. Enable core 0 only, as VID 0, with 24 of the
- * shared cache ways. This will be updated once there is a platform type.
+ * shared cache ways. All debug bits are enabled.
  */
-#define CPL_CLUSTER_FUSE_DEFAULT 0x1003f
+#define CPL_CLUSTER_FUSE_DEFAULT 0x003f00000001003fULL
 #define CPL_RESET_VECTOR_DEFAULT 0x10000 /* Default reset vector of the Ascalon cores */
 
 #define MAX_FREQUENCY_MHZ 1380 /* Maximum pstate frequency */
