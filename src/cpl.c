@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: 2026 Tenstorrent USA, Inc.
  */
 
+#include <boot_info.h>
 #include <errno.h>
 #include <inttypes.h>
 #include <soc.h>
@@ -195,12 +196,29 @@ void cpl_init_pll(void)
 	       (unsigned int)ARRAY_SIZE(atlantis_pll_params));
 }
 
+/*
+ * The cluster fuse value given to the CPL: the default for the platform in the
+ * boot info, unless the boot info has a value of its own. Set by cpl_init_fuse().
+ */
+static uint64_t cpl_cluster_fuse = CPL_CLUSTER_FUSE_DEFAULT;
+
 void cpl_init_fuse(void)
 {
 	struct fw_table_fuse_config *fuse = (struct fw_table_fuse_config *)get_fuse_config();
+	uint64_t reset_vector = CPL_RESET_VECTOR_DEFAULT;
+	struct boot_info info;
 
-	fuse->cluster_fuse.val = CPL_CLUSTER_FUSE_DEFAULT;
-	fuse->core_reset_addr = CPL_RESET_VECTOR_DEFAULT;
+	/* Override the default cluster fuse and reset vector if set in the * boot_info */
+	(void)boot_info_read(&info);
+	if (boot_info_flag_set(&info, BOOT_INFO_FLAGS_CPL_CLUSTER_FUSE)) {
+		cpl_cluster_fuse = info.cpl_cluster_fuse;
+	}
+	if (boot_info_flag_set(&info, BOOT_INFO_FLAGS_CPL_RESET_VECTOR)) {
+		reset_vector = info.cpl_reset_vector;
+	}
+
+	fuse->cluster_fuse.val = cpl_cluster_fuse;
+	fuse->core_reset_addr = reset_vector;
 
 	printf("CPL: cluster fuse 0x%016" PRIx64 "\n", (uint64_t)fuse->cluster_fuse.val);
 	printf("CPL: Ascalon reset vector 0x%" PRIx64 "\n", fuse->core_reset_addr);
@@ -209,12 +227,12 @@ void cpl_init_fuse(void)
 /* Whether a core is enabled in the cluster fuse value given to the CPL. */
 static bool cpl_core_enabled(int core)
 {
-	return (CPL_CLUSTER_FUSE_DEFAULT & CPL_CLUSTER_FUSE_CORE_ENABLE(core)) != 0;
+	return (cpl_cluster_fuse & CPL_CLUSTER_FUSE_CORE_ENABLE(core)) != 0;
 }
 
 /*
  * Enable IO coherency in the shared cache slice of each Ascalon core enabled
- * in the default fuse configuration. To be done once the CPL has finished its
+ * in the fuse configuration. To be done once the CPL has finished its
  * boot config.
  */
 static void cpl_enable_io_coherency(void)
