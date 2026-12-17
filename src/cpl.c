@@ -30,10 +30,12 @@
 #define CPL_FUSE_CONFIG_TABLE_OFFSET 0x9000
 
 /*
- * Default CPL cluster fuse value. Enable core 0 only, as VID 0, with 24 of the
- * shared cache ways. All debug bits are enabled.
+ * Default CPL cluster fuse values, used unless the boot info has one. Each
+ * enabled core n has VID n. Both use 24 of the shared cache ways and enable
+ * all the debug bits.
  */
-#define CPL_CLUSTER_FUSE_DEFAULT 0x003f00000001003fULL
+#define CPL_CLUSTER_FUSE_DEFAULT 0x003ffdb97531003fULL /* cores 0 to 7 */
+#define CPL_CLUSTER_FUSE_HAPS    0x003f00000001003fULL /* core 0 only */
 #define CPL_RESET_VECTOR_DEFAULT 0x10000 /* Default reset vector of the Ascalon cores */
 
 #define MAX_FREQUENCY_MHZ 1380 /* Maximum pstate frequency */
@@ -210,6 +212,9 @@ void cpl_init_fuse(void)
 
 	/* Override the default cluster fuse and reset vector if set in the * boot_info */
 	(void)boot_info_read(&info);
+	if (info.platform == PLATFORM_HAPS_BOOT || info.platform == PLATFORM_HAPS_PCIE) {
+		cpl_cluster_fuse = CPL_CLUSTER_FUSE_HAPS;
+	}
 	if (boot_info_flag_set(&info, BOOT_INFO_FLAGS_CPL_CLUSTER_FUSE)) {
 		cpl_cluster_fuse = info.cpl_cluster_fuse;
 	}
