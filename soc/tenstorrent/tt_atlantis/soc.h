@@ -65,6 +65,12 @@
 #define ATLANTIS_RCPU_CLINT_MTIMECMP (ATLANTIS_RCPU_CLINT_BASE + 0x4000UL)
 #define ATLANTIS_RCPU_CLINT_MTIME    (ATLANTIS_RCPU_CLINT_BASE + 0xBFF8UL)
 
+/* RCPU MNMIE. According to the spec this bit can only be set and not cleared.
+ * MNMIE can only be disabled through a reset.
+ */
+#define ATLANTIS_RCPU_CSR_MNMIE    0xbc6
+#define ATLANTIS_RCPU_MNMIE_ENABLE 0x1
+
 /* PRCM registers used by the SoC glue */
 #define ATLANTIS_PRCM_GLOBAL_SOFT_RST 0x024
 #define ATLANTIS_PRCM_RCPU_BOOT_MODE  0x1B0
