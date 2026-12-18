@@ -65,6 +65,15 @@
 #define ATLANTIS_RCPU_CLINT_MTIMECMP (ATLANTIS_RCPU_CLINT_BASE + 0x4000UL)
 #define ATLANTIS_RCPU_CLINT_MTIME    (ATLANTIS_RCPU_CLINT_BASE + 0xBFF8UL)
 
+/* RCPU MNMIE.
+ * [31:1] reserved
+ * [0]    NMI enable(Software can set NMIE to 1, but attempts to clear NMIE have no effect)
+	  1: nonmaskable interrupts are enabled.
+	  0: all interrupts are disabled.
+ */
+#define ATLANTIS_RCPU_CSR_MNMIE    0xbc6
+#define ATLANTIS_RCPU_MNMIE_ENABLE 0x1
+
 /* PRCM registers used by the SoC glue */
 #define ATLANTIS_PRCM_GLOBAL_SOFT_RST 0x024
 #define ATLANTIS_PRCM_RCPU_BOOT_MODE  0x1B0
