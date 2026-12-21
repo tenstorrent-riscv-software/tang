@@ -28,7 +28,17 @@ void cpl_init_fuse(void);
 void cpl_disable_nmi(void);
 
 /*
- * Start the CPL which in-turn starts the Ascalon cores
+ * Request a pstate change to the CPL and wait for completion.
+ *
+ * @param pstate index in the pstate table
+ * Returns 0, -EINVAL if there is no such pstate, -ETIMEDOUT if the CPL firmware
+ * did not answer, or -EIO if it aborted the change.
+ */
+int cpl_set_pstate(unsigned int pstate);
+
+/*
+ * Start the CPL, raise the cluster to the 1380 MHz pstate, then have the CPL
+ * start the Ascalon cores
  *
  * Returns 0, or -ETIMEDOUT if the CPL firmware did not report config done.
  */

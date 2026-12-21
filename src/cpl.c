@@ -57,6 +57,17 @@ BUILD_ASSERT(CPL_FUSE_CONFIG_TABLE_OFFSET + sizeof(struct fw_table_fuse_config) 
 
 #define CPL_CONFIG_DONE_TIMEOUT_US (5 * USEC_PER_SEC)
 
+/* CPL PLL block: the RCPU asks the CPL firmware for a pstate change through it. */
+#define CPL_PLL_BASE                     (ATLANTIS_CPL_MMR_BASE + 0x3000)
+#define CPL_PLL_INTERRUPTS               (CPL_PLL_BASE + 0xc)
+#define CPL_PLL_INTERRUPTS_EXT_DFS_DONE  BIT(6)
+#define CPL_PLL_INTERRUPTS_EXT_DFS_ABORT BIT(7)
+#define CPL_PLL_EXT_CTRL                 (CPL_PLL_BASE + 0x24)
+#define CPL_PLL_EXT_CTRL_DFS_REQ         BIT(0)
+#define CPL_PLL_EXT_CTRL_PSTATE_MASK     GENMASK(4, 1)
+
+#define CPL_DFS_TIMEOUT_US (3 * USEC_PER_SEC)
+
 #define CPL_MAX_CORES 8
 
 /* Shared cache registers: one 4 KiB slice for each core. */
@@ -285,6 +296,45 @@ static void rcpu_dcache_flush(void)
 	__asm__ volatile("fence.i");
 }
 
+int cpl_set_pstate(unsigned int pstate)
+{
+	const uint32_t finished =
+		CPL_PLL_INTERRUPTS_EXT_DFS_DONE | CPL_PLL_INTERRUPTS_EXT_DFS_ABORT;
+	uint32_t ctrl, status;
+	int rc = 0;
+
+	if (pstate >= ARRAY_SIZE(atlantis_pstate_table)) {
+		return -EINVAL;
+	}
+
+	/* Set the pstate, then raise the request: the CPL firmware takes it from here. */
+	ctrl = sys_read32(CPL_PLL_EXT_CTRL) & ~CPL_PLL_EXT_CTRL_PSTATE_MASK;
+	ctrl |= FIELD_PREP(CPL_PLL_EXT_CTRL_PSTATE_MASK, pstate);
+	sys_write32(ctrl, CPL_PLL_EXT_CTRL);
+	sys_write32(ctrl | CPL_PLL_EXT_CTRL_DFS_REQ, CPL_PLL_EXT_CTRL);
+
+	if (!WAIT_FOR(sys_read32(CPL_PLL_INTERRUPTS) & finished, CPL_DFS_TIMEOUT_US, k_msleep(1))) {
+		printf("CPL: timed out waiting for the pstate change\n");
+		rc = -ETIMEDOUT;
+	}
+
+	status = sys_read32(CPL_PLL_INTERRUPTS);
+	if (!rc && !(status & CPL_PLL_INTERRUPTS_EXT_DFS_DONE)) {
+		printf("CPL: pstate change aborted\n");
+		rc = -EIO;
+	}
+
+	/* Drop the request and clear its result, ready for the next one. */
+	sys_write32(ctrl, CPL_PLL_EXT_CTRL);
+	sys_write32(sys_read32(CPL_PLL_INTERRUPTS) & ~finished, CPL_PLL_INTERRUPTS);
+
+	if (!rc) {
+		printf("CPL: pstate %u, %u MHz\n", pstate,
+		       (unsigned int)atlantis_pstate_table[pstate].frequency_mhz);
+	}
+	return rc;
+}
+
 int cpl_start(void)
 {
 	uint32_t rst_ctrl, rst_ctrl_hi;
@@ -316,6 +366,11 @@ int cpl_start(void)
 		return -ETIMEDOUT;
 	}
 	printf("CPL: config done\n");
+
+	/* The core starts at the boot pstate 800MHz, raise it to full speed 1.3GHz */
+	if (cpl_set_pstate(PSTATE_3)) {
+		printf("CPL: staying at the boot pstate\n");
+	}
 
 	cpl_enable_io_coherency();
 
