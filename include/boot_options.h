@@ -15,6 +15,8 @@
 #define BOOT_OPTIONS_HSIO_BYPASS     BIT(4) /* Leave the HSIO PLL in bypass */
 /* When the HSIO is in bypass, run at 24MHz instead of 400Khz default */
 #define BOOT_OPTIONS_SD_HIGH_SPEED BIT(5)
+/* Leave the Ascalon cores at the boot pstate, 800MHz, instead of raising it */
+#define BOOT_OPTIONS_ASC_BOOT_PSTATE BIT(7)
 
 /* The platform member of the boot settings and of the boot info */
 #define PLATFORM_UNKNOWN   0u
