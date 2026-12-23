@@ -338,6 +338,7 @@ int cpl_set_pstate(unsigned int pstate)
 int cpl_start(void)
 {
 	uint32_t rst_ctrl, rst_ctrl_hi;
+	struct boot_info info;
 
 	/* Ensure CPL tables are written back to CPL SRAM before starting the CPL */
 	rcpu_dcache_flush();
@@ -367,8 +368,15 @@ int cpl_start(void)
 	}
 	printf("CPL: config done\n");
 
-	/* The core starts at the boot pstate 800MHz, raise it to full speed 1.3GHz */
-	if (cpl_set_pstate(PSTATE_3)) {
+	/*
+	 * The cores start at the boot pstate, 800MHz. Raise them to full speed,
+	 * 1380MHz, unless the boot options say to leave them there.
+	 */
+	(void)boot_info_read(&info);
+	if (boot_info_option_set(&info, BOOT_OPTIONS_ASC_BOOT_PSTATE)) {
+		printf("CPL: left at the boot pstate, %u MHz\n",
+		       (unsigned int)atlantis_pstate_table[PSTATE_P0].frequency_mhz);
+	} else if (cpl_set_pstate(PSTATE_P3)) {
 		printf("CPL: staying at the boot pstate\n");
 	}
 
