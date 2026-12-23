@@ -8,11 +8,18 @@
 #include <zephyr/linker/section_tags.h>
 #include <zephyr/platform/hooks.h>
 #include <zephyr/sys/poweroff.h>
+#include <zephyr/sys/reboot.h>
 #include <zephyr/sys/sys_io.h>
 
 #include <boot_info.h>
 
 #include "soc.h"
+
+/*
+ * The spec asks for the Ascalon holds to be set 16 cycles before the reset;
+ * wait far longer.
+ */
+#define ATLANTIS_ASC_HOLD_SETUP_US 1000
 
 /* Written by the reset vector before .bss is cleared, so it can't live there */
 uintptr_t atlantis_rcpu_boot_arg __noinit;
@@ -39,6 +46,20 @@ void soc_early_init_hook(void)
 	 * masked in the CLIC.
 	 */
 	csr_set(ATLANTIS_RCPU_CSR_MNMIE, ATLANTIS_RCPU_MNMIE_ENABLE);
+}
+
+FUNC_NORETURN void soc_global_soft_reset(uint32_t asc_holds)
+{
+	uintptr_t occ = ATLANTIS_PRCM_BASE + ATLANTIS_PRCM_DFD_TOP_ASC_OCC;
+	uint32_t val = sys_read32(occ);
+
+	val &= ~ATLANTIS_ASC_HOLD_ALL;
+	val |= asc_holds & ATLANTIS_ASC_HOLD_ALL;
+	sys_write32(val, occ);
+
+	k_busy_wait(ATLANTIS_ASC_HOLD_SETUP_US);
+
+	sys_reboot(SYS_REBOOT_WARM);
 }
 
 void sys_arch_reboot(int type)

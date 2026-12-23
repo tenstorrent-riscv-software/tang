@@ -78,6 +78,17 @@
 #define ATLANTIS_PRCM_GLOBAL_SOFT_RST 0x024
 #define ATLANTIS_PRCM_RCPU_BOOT_MODE  0x1B0
 #define ATLANTIS_PRCM_RCPU_SOFT_RST   0x244
+#define ATLANTIS_PRCM_DFD_TOP_ASC_OCC 0x404
+
+/*
+ * The holds of the Ascalon cluster in DFD_TOP_ASC_OCC. Each keeps a part of
+ * the cluster's state through a warm or global soft reset.
+ */
+#define ATLANTIS_ASC_HOLD_CRITICAL_SIGNAL BIT(13)
+#define ATLANTIS_ASC_HOLD_DEBUG           BIT(14)
+#define ATLANTIS_ASC_HOLD_SRAM            BIT(15)
+#define ATLANTIS_ASC_HOLD_ALL                                                                      \
+	(ATLANTIS_ASC_HOLD_CRITICAL_SIGNAL | ATLANTIS_ASC_HOLD_DEBUG | ATLANTIS_ASC_HOLD_SRAM)
 
 /* Writing this key to GLOBAL_SOFT_RST resets the whole SoC except the PMU
  * and CPU debug logic; the RCPU reboots through the mask ROM.
@@ -111,6 +122,7 @@
 
 #ifndef _ASMLANGUAGE
 #include <stdint.h>
+#include <zephyr/toolchain.h>
 
 /* What the bootloader passed in a1, saved by the reset vector */
 extern uintptr_t atlantis_rcpu_boot_arg;
@@ -122,6 +134,15 @@ struct boot_info;
  * 0, or a negative errno when there is none or Tang cannot use it.
  */
 int boot_info_read(struct boot_info *info);
+
+/*
+ * Reset the whole SoC with a global soft reset, the RCPU reboots through
+ * the mask ROM. The Ascalon cluster keeps the state of the parts given in
+ * asc_holds.
+ *
+ * @param asc_holds the ATLANTIS_ASC_HOLD_* bits to set; the others are cleared
+ */
+FUNC_NORETURN void soc_global_soft_reset(uint32_t asc_holds);
 #endif /* !_ASMLANGUAGE */
 
 #endif /* SOC_TT_ATLANTIS_SOC_H_ */
