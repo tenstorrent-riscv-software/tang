@@ -6,7 +6,7 @@ find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(tang)
 
 target_include_directories(app PRIVATE include)
-target_sources(app PRIVATE src/main.c src/cpl.c)
+target_sources(app PRIVATE src/main.c src/cpl.c src/asc_interrupts.c)
 
 # Build banner: regenerate build_info.c on every build so the commit id, dirty
 # state and build time are current (see cmake/build_info.cmake).
