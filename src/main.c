@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <zephyr/kernel.h>
 
+#include "asc_interrupts.h"
 #include "cpl.h"
 
 extern const char g_build_banner[];
@@ -20,6 +21,7 @@ int main(void)
 	cpl_init_fuse();
 
 	cpl_disable_nmi();
+	asc_interrupts_init();
 
 	if (cpl_start()) {
 		printf("CPL did not complete its boot config\n");
